@@ -104,6 +104,26 @@ check_service() {
     ISSUES+=("service not enabled for user boot: ${name}")
   fi
 }
+# ── Memory writes the hindsight plugin gave up on ────────────────────
+# The plugin is updated with hermes (catalog); the hindsight SERVER is
+# not. A newer plugin can send a field value an older server rejects
+# (HTTP 422) — recall keeps working, every write is dropped, and nothing
+# else notices. An issue while the LATEST write outcome is a drop.
+ERRLOG="${HERMES}/logs/errors.log"
+if [[ -r "${ERRLOG}" ]]; then
+  last_drop=$(grep -h "Hindsight retain failed" "${ERRLOG}" 2>/dev/null | tail -1 | cut -c1-19)
+  if [[ -n "${last_drop}" && "${last_drop}" > "$(date -d '-24 hours' '+%Y-%m-%d %H:%M:%S')" ]]; then
+    last_ok=$(journalctl --user -u hindsight-server.service --since "48 hours ago" --no-pager -o cat 2>/dev/null \
+                | grep "Created parent operation" | tail -1 | cut -c1-19)
+    if [[ -z "${last_ok}" || ! "${last_ok}" > "${last_drop}" ]]; then
+      hint=""
+      grep -h "Hindsight retain failed" "${ERRLOG}" | tail -1 | grep -q "observation_scopes" \
+        && hint=" — set \"observation_scopes\": \"combined\" in hindsight/config.json and restart the gateway (UPGRADES.md)"
+      ISSUES+=("memory: hindsight is dropping writes (last ${last_drop}, none accepted since)${hint}")
+    fi
+  fi
+fi
+
 # ── Backups (scripts/backup-nightly.sh, docs/BACKUPS.md) ─────────────
 # The status file is written at the end of every run, failed ones too.
 # A missing cloud repo is deliberately NOT an issue here (doctor runs every

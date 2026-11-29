@@ -6,5 +6,6 @@
   "auto_recall": true,
   "auto_retain": true,
   "retain_async": true,
-  "retain_every_n_turns": 1
+  "retain_every_n_turns": 1,
+  "observation_scopes": "combined"
 }

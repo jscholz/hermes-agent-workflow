@@ -123,6 +123,38 @@ something you do casually before bed.
   `scripts/bootstrap.sh` (which is idempotent and won't clobber
   customizations).
 
+### Hindsight: the plugin moves with hermes, the server does not
+
+`hermes update` / `hermes plugins update hindsight` bring a newer memory
+**plugin**; the hindsight **server** (`hindsight-api-slim` in its own venv)
+stays at whatever bootstrap installed. When the plugin starts sending
+something the older server does not know, the server answers HTTP 422 and
+the plugin drops the write. Recall still works, so the agent looks fine while
+nothing new is remembered.
+
+Seen in the field: plugin 2.0.0 defaults `observation_scopes` to `shared`;
+servers that predate it accept only `per_tag`, `combined`, `all_combinations`.
+`example.hindsight.config.json` therefore pins `"observation_scopes":
+"combined"` (the server's own default, and what older plugins relied on).
+Existing installs: add that key to `hindsight/config.json` and restart the
+gateway. To use `shared`, upgrade the server first and confirm it is listed:
+
+```
+curl -s http://127.0.0.1:8765/openapi.json | grep -o "per_tag[^]]*"
+```
+
+After every update, send the agent one message and check both:
+
+```
+journalctl --user -u hindsight-server.service --since "-5 min" -o cat | grep "Created parent operation"
+grep "Hindsight retain failed" ~/.hermes/logs/errors.log | tail -1     # must not be newer
+```
+
+`scripts/doctor.sh` reports "hindsight is dropping writes" while the latest
+write outcome is a drop. The same plugin version also stops retaining and
+recalling in scheduled (cron) runs by default; `"retain_cron": true` /
+`"recall_cron": true` in the config opt back in.
+
 ## When you hit something the doc doesn't cover
 
 Open an issue against

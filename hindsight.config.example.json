@@ -1,5 +1,5 @@
 {
-  "_comment": "Copy to hindsight.config.json and edit. mode=local_external runs hindsight as a separate systemd service; mode=local_embedded runs it in-process inside hermes. bank_id is the per-user namespace for stored memories.",
+  "_comment": "Copy to hindsight.config.json and edit. mode=local_external runs hindsight as a separate systemd service; mode=local_embedded runs it in-process inside hermes. bank_id is the per-user namespace for stored memories. observation_scopes=combined is the one value every hindsight server accepts; the plugin's own default ('shared', merges observations across sessions) is rejected with HTTP 422 by servers that predate it, which silently drops every memory write — remove the key only after checking your server lists 'shared' in /openapi.json (UPGRADES.md).",
   "mode": "local_external",
   "api_url": "http://127.0.0.1:8765",
   "bank_id": "<your-bank-id>",
@@ -7,5 +7,6 @@
   "auto_recall": true,
   "auto_retain": true,
   "retain_async": true,
-  "retain_every_n_turns": 1
+  "retain_every_n_turns": 1,
+  "observation_scopes": "combined"
 }
